@@ -212,18 +212,20 @@ public class RuleEngine {
             PackageInstaller pi = c.act.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             int sid = pi.createSession(params);
-            OutputStream out = pi.openWrite(sid, "base", 0, apk.length());
+            PackageInstaller.Session session = pi.openSession(sid);
+            OutputStream out = session.openWrite("base", 0, apk.length());
             FileInputStream in = new FileInputStream(apk);
             byte[] b = new byte[8192];
             int n;
             while ((n = in.read(b)) != -1) out.write(b, 0, n);
             in.close();
-            out.fsync();
+            session.fsync(out);
             out.close();
             Intent i = new Intent(c.act, MainActivity.class);
             i.setAction("com.sannu7.INSTALL_RESULT");
             PendingIntent pending = PendingIntent.getActivity(c.act, sid, i, 0);
-            pi.commitSession(sid, pending.getIntentSender());
+            session.commit(pending.getIntentSender());
+            session.close();
             c.say("Install requested: " + apk.getName() + " - confirm in the system dialog.");
         } catch (Exception e) {
             c.say("install failed " + apk.getName() + ": " + e);
